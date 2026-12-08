@@ -50,6 +50,23 @@ def tile_for(part):
         markup = (f'<path d="M1,-8 L6,-8 L10,{below:g} L17,{roof:g} H{width:g}" '
                   'fill="none" stroke="currentColor" stroke-width="1.8"/>'
                   + put(body, 20, 0))
+    elif kind == "group":
+        body = children["body"]
+        gap = 7
+        width, above, below = body.width + 2 * gap + 4, body.above, body.below
+        top, bottom = -above, below
+        left_id = escape(part["ink"][0], quote=True) if part["ink"] else ""
+        right_id = escape(part["ink"][1], quote=True) if len(part["ink"]) > 1 else ""
+        left_path = (
+            f'<path d="M{gap + 2:g},{top:g} C1,{top:g} 1,{bottom:g} {gap + 2:g},{bottom:g}" '
+            'fill="none" stroke="currentColor" stroke-width="1.8" '
+            f'data-stroke="{left_id}"/>')
+        right_path = (
+            f'<path d="M{width - gap - 2:g},{top:g} C{width - 1:g},{top:g} '
+            f'{width - 1:g},{bottom:g} {width - gap - 2:g},{bottom:g}" '
+            'fill="none" stroke="currentColor" stroke-width="1.8" '
+            f'data-stroke="{right_id}"/>')
+        markup = left_path + put(body, gap + 4, 0) + right_path
     else:
         base = children["base"]
         width, above, below = base.width, base.above, base.below

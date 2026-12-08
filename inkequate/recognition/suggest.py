@@ -82,6 +82,62 @@ def is_operator(mark):
     return mark.tree is None and mark.label in ("+", "-", "*")
 
 
+def group_parentheses(marks, depth):
+    """Pair round parentheses outside-in and collapse each pair into a group.
+
+    A missing partner, a reversed pair, or a crossed arrangement names the
+    suspicious stroke and leaves the draft untouched (no board is saved).
+    """
+    fences = [item for item in marks if item.label in ("(", ")")]
+    if not fences:
+        return marks
+    pairs, stack = [], []
+    for mark in fences:
+        if mark.label == "(":
+            stack.append(mark)
+            continue
+        if not stack:
+            raise SuggestionError(
+                f"Closing parenthesis {mark.ink[0]} has no matching opening parenthesis.")
+        opening = stack.pop()
+        if opening.box.left >= mark.box.left:
+            raise SuggestionError(
+                f"Parentheses {opening.ink[0]} and {mark.ink[0]} face each other the wrong way "
+                "or cross; an opening parenthesis must sit to the left of its closing one.")
+        pairs.append((opening, mark))
+    if stack:
+        raise SuggestionError(
+            f"Opening parenthesis {stack[-1].ink[0]} is missing its closing parenthesis.")
+    # Collapse innermost pairs first so nested groups keep their own structure.
+    remaining = marks
+    for opening, closing in sorted(pairs, key=lambda pair: pair[1].box.left - pair[0].box.left):
+        if opening not in remaining or closing not in remaining:
+            raise SuggestionError(
+                f"Parentheses {opening.ink[0]} and {closing.ink[0]} do not form a usable pair.")
+        left, right = opening.box.left, closing.box.right
+        inside = [item for item in remaining
+                  if item is not opening and item is not closing
+                  and item.box.left >= left - 2 and item.box.right <= right + 2]
+        straddling = [item for item in remaining
+                      if item is not opening and item is not closing
+                      and item.box.left < right and item.box.right > left and item not in inside]
+        if straddling:
+            culprit = min(straddling, key=lambda item: item.box.left).ink[0]
+            raise SuggestionError(
+                f"Stroke {culprit} crosses parenthesis {opening.ink[0]} or {closing.ink[0]}; "
+                "keep the enclosed expression between the two fences.")
+        if not inside:
+            raise SuggestionError(
+                f"Parentheses {opening.ink[0]} and {closing.ink[0]} enclose nothing.")
+        body = parse(inside, depth + 1)
+        members = [opening, closing, *inside]
+        fence_ink = (opening.ink[0], closing.ink[0])
+        remaining = [item for item in remaining if item not in members]
+        remaining.append(Mark(Box.covering([item.box for item in members]), None, fence_ink,
+                              node("group", ink=fence_ink, body=body)))
+    return sorted(remaining, key=lambda item: (item.box.left, item.box.top))
+
+
 def operand(mark):
     if mark.tree:
         return mark.tree
@@ -123,7 +179,7 @@ def attach_scripts(units):
 def parse(marks, depth=0):
     if not marks or depth > 14:
         raise SuggestionError("Expression is empty or too deeply nested.")
-    tokens = attach_scripts(structural_units(marks, depth))
+    tokens = attach_scripts(group_parentheses(structural_units(marks, depth), depth))
     terms = []
     operators = []
     precedence = {"+": 1, "-": 1, "*": 2}

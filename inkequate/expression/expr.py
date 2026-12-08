@@ -7,7 +7,7 @@ from uuid import uuid4
 LABELS = frozenset("0123456789xy")
 OPERATORS = frozenset("+-*")
 ROLES = {"atom": (), "binary": ("left", "right"), "frac": ("top", "bottom"),
-         "root": ("body",), "scripts": ("base", "sub", "sup")}
+         "root": ("body",), "group": ("body",), "scripts": ("base", "sub", "sup")}
 
 
 def node(kind, *, value=None, ink=(), **children):
@@ -108,6 +108,9 @@ def polynomial(part):
         if set(bottom) != {()}:
             raise OutsidePolynomial
         return {term: coefficient / bottom[()] for term, coefficient in top.items()}
+    if kind == "group":
+        # Parentheses only bind; they never change the polynomial meaning.
+        return polynomial(children["body"])
     if kind == "scripts" and "sub" not in children:
         exponent = polynomial(children["sup"])
         power = exponent.get((), Fraction(0))

@@ -4,7 +4,8 @@ const byId = id => document.getElementById(id);
 const paper = byId("paper");
 const typeset = byId("typeset");
 const svgNS = "http://www.w3.org/2000/svg";
-const titles = {atom: "Symbol", binary: "Operation", frac: "Fraction", root: "Square root", scripts: "Scripts"};
+const titles = {atom: "Symbol", binary: "Operation", frac: "Fraction", root: "Square root",
+  group: "Parentheses", scripts: "Scripts"};
 const state = {board: null, parts: [], selected: null, drafts: [], drawing: null, line: null, busy: false};
 let examples = [];
 
@@ -180,7 +181,7 @@ function changeButton(label, operation, value) {
   return button;
 }
 
-function selectNode(identity) {
+function selectNode(identity, focusStroke = null) {
   const board = state.board;
   const selection = state.parts.find(({part}) => part.id === identity);
   if (!selection) return;
@@ -190,8 +191,10 @@ function selectNode(identity) {
     group.classList.toggle("active", group.dataset.node === identity);
     group.classList.toggle("confirmed", board.confirmed.includes(group.dataset.node));
   }
+  const evidenceStrokes = board.evidence[identity];
   for (const stroke of paper.querySelectorAll("[data-stroke]")) {
-    stroke.classList.toggle("active", board.evidence[identity].includes(stroke.dataset.stroke));
+    stroke.classList.toggle("active", evidenceStrokes.includes(stroke.dataset.stroke));
+    stroke.classList.toggle("focus", focusStroke !== null && stroke.dataset.stroke === focusStroke);
   }
   const part = selection.part;
   const controls = byId("corrections");
@@ -253,7 +256,11 @@ byId("archive").addEventListener("change", event => {
 byId("parts").addEventListener("change", event => selectNode(event.target.value));
 typeset.addEventListener("click", event => {
   const group = event.target.closest("[data-node]");
-  if (group && !state.busy) selectNode(group.dataset.node);
+  if (group && !state.busy) {
+    // A rendered parenthesis points back at the exact pen stroke that drew it.
+    const stroke = event.target.dataset.stroke ?? null;
+    selectNode(group.dataset.node, stroke);
+  }
 });
 byId("compare").addEventListener("click", () => act(async () => {
   const other = byId("compare-to").value;

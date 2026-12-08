@@ -297,6 +297,10 @@ tr:last-child th {
   stroke: #a64e26;
   stroke-width: 5;
 }
+.mark-ink.focus {
+  stroke: #c47d12;
+  stroke-width: 7;
+}
 #frozen-tree [data-node] {
   cursor: pointer;
 }

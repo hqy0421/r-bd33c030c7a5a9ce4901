@@ -80,7 +80,7 @@ export class EvidenceView {
 
   clickMath(event) {
     const target = event.target.closest("[data-node]");
-    if (target) this.choose(target.dataset.node);
+    if (target) this.choose(target.dataset.node, event.target.dataset.stroke ?? null);
   }
 
   clickStroke(event) {
@@ -88,13 +88,14 @@ export class EvidenceView {
     this.choose(chosen ?? "");
   }
 
-  choose(node) {
+  choose(node, focusStroke = null) {
     if (!this.board) return;
     this.selected = this.board.part_paths[node] ? node : "";
     this.parts.value = this.selected;
     const strokes = new Set(this.board.evidence[this.selected] ?? []);
     for (const path of this.raw.querySelectorAll("[data-stroke]")) {
       path.classList.toggle("active", strokes.has(path.dataset.stroke));
+      path.classList.toggle("focus", focusStroke !== null && path.dataset.stroke === focusStroke);
     }
     for (const item of this.tree.querySelectorAll("[data-node]")) {
       item.classList.toggle("active", this.selected === item.dataset.node);

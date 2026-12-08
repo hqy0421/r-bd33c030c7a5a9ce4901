@@ -5,14 +5,16 @@ from ..recognition.ink import HEIGHT, WIDTH
 ROLE = {"top": "numerator", "bottom": "denominator", "sup": "superscript",
         "sub": "subscript", "body": "radicand", "left": "left operand",
         "right": "right operand", "base": "base"}
+GROUP_ROLE = {"body": "parenthesised content"}
 
 
 def paths_to_parts(root):
     result = {}
     def visit(node, path, depth):
         result[node["id"]] = {"path": path, "kind": node["kind"], "depth": depth}
+        role_names = GROUP_ROLE if node["kind"] == "group" else ROLE
         for role, child in node["children"].items():
-            visit(child, path + " / " + ROLE.get(role, role), depth + 1)
+            visit(child, path + " / " + role_names.get(role, role), depth + 1)
     visit(root, "Expression", 0)
     return result
 

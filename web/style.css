@@ -27,6 +27,7 @@ section { background: #fffef8; border: 1px solid #d1d8c7; border-radius: 14px; m
 #paper.reviewing { cursor: pointer; }
 .ink-line { color: #263b42; stroke: currentColor; stroke-linejoin: round; stroke-linecap: round; stroke-width: 3; fill: none; }
 .ink-line.active { color: #ae431f; stroke-width: 5; }
+.ink-line.focus { color: #c47d12; stroke-width: 7; }
 .ink-dot { fill: currentColor; }
 #typeset { min-height: 225px; display: grid; place-items: center; padding: 16px; background: #eef3e8; }
 #typeset svg { width: 100%; max-height: 255px; color: #173c32; }

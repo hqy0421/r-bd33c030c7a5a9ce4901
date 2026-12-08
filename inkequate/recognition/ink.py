@@ -109,12 +109,41 @@ def trace(points, box):
 MODELS = {label: trace(points, Stroke("", points).box) for label, points in TEMPLATES.items()}
 
 
+def parenthesis(stroke):
+    """A tall, narrow, single-bowed arc is a round parenthesis.
+
+    The opening direction comes from geometry alone, so the stroke may be
+    drawn top-to-bottom or bottom-to-top. A straight vertical stroke has no
+    sideways bow and is left to the digit-one rule.
+    """
+    box = stroke.box
+    if box.height < 12 or box.width < 2.4 or box.width > box.height * .62:
+        return None
+    points = stroke.points
+    start_x, end_x = points[0][0], points[-1][0]
+    if abs(start_x - end_x) > box.width * .45:
+        return None
+    spine_x = (start_x + end_x) / 2
+    offsets = [x - spine_x for x, _ in points]
+    if max(abs(value) for value in offsets) < max(1.2, box.width * .30):
+        return None
+    # A bowed arc sits consistently on one side of its endpoint spine; a
+    # straight line has a mean offset close to zero.
+    mean_offset = sum(offsets) / len(offsets)
+    if abs(mean_offset) < box.width * .32:
+        return None
+    return "(" if mean_offset > 0 else ")"
+
+
 def shape(stroke):
     box = stroke.box
     if max(box.width, box.height) < 5:
         return "*"
     if box.height <= max(2, box.width * 0.13) and box.width >= 7:
         return "-"
+    bracket = parenthesis(stroke)
+    if bracket is not None:
+        return bracket
     if box.width <= max(2, box.height * 0.15) and box.height >= 7:
         return "1"
     # The checkmark must turn upward before joining a long, high roof.
